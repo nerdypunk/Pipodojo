@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  ALLOWED_MODELS,
   MAX_BODY_BYTES,
   MAX_OUTPUT_TOKENS,
   MAX_TOKENS_PARAM,
@@ -7,6 +8,7 @@ import {
   REASONING_EFFORT,
   buildUpstreamBody,
   onRequest,
+  resolveModel,
 } from "../functions/api/chat.js";
 
 const env = { MODEL_API_KEY: "test-key" };
@@ -40,7 +42,7 @@ describe("buildUpstreamBody", () => {
   it("forces the model and output cap, ignoring client overrides", () => {
     const body = buildUpstreamBody({
       messages,
-      model: "something-contributor",
+      model: "muse-spark-1.2-contributor",
       temperature: 2,
       max_tokens: 99999,
       reasoning_effort: "max",
@@ -52,6 +54,7 @@ describe("buildUpstreamBody", () => {
     });
     expect(body).not.toHaveProperty("max_completion_tokens");
     expect((body as { temperature: number }).temperature).toBeLessThanOrEqual(0.3);
+    expect((body as { model: string }).model.endsWith("-contributor")).toBe(false);
   });
 
   it("adds tool_choice only when tools are present", () => {
@@ -102,9 +105,20 @@ describe("onRequest", () => {
     expect(sentBody(fetchMock)).toMatchObject({ model: MODEL, tool_choice: "auto" });
   });
 
-  it("uses MODEL_ID only when it is on the allowlist", async () => {
+  it("resolves MODEL_ID to an allowed Standard model and never sends a contributor id", async () => {
+    expect(MODEL).toBe("muse-spark-1.2");
+    expect(ALLOWED_MODELS.every((id) => !id.endsWith("-contributor"))).toBe(true);
+    expect(resolveModel({})).toBe(MODEL);
+    expect(resolveModel({ MODEL_ID: "muse-spark-1.2" })).toBe("muse-spark-1.2");
+    expect(resolveModel({ MODEL_ID: "muse-spark-1.2-contributor" })).toBe("muse-spark-1.2");
+    expect(resolveModel({ MODEL_ID: "muse-spark-1.3-contributor" })).toBe(MODEL);
+
     let fetchMock = stubUpstream();
     await onRequest({ request: post({ messages }), env: { ...env, MODEL_ID: "muse-spark-1.2" } });
+    expect(sentBody(fetchMock).model).toBe("muse-spark-1.2");
+
+    fetchMock = stubUpstream();
+    await onRequest({ request: post({ messages }), env: { ...env, MODEL_ID: "muse-spark-1.2-contributor" } });
     expect(sentBody(fetchMock).model).toBe("muse-spark-1.2");
 
     fetchMock = stubUpstream();

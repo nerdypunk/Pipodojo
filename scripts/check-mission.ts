@@ -4,7 +4,7 @@
 //   npm run check:mission -- parent-01-dinner --runs 5 [--setup best] [--lang es|ja] [--out results.json]
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { onRequest } from "../functions/api/chat.js";
+import { onRequest, resolveModel } from "../functions/api/chat.js";
 import { askPipo } from "../src/engine/agentRunner.ts";
 import { evaluate } from "../src/engine/evaluator.ts";
 import { loadMissions } from "../src/engine/missionLoader.ts";
@@ -49,7 +49,7 @@ async function main() {
     fetch: (url, init) => onRequest({ request: new Request(url, init), env }),
   });
 
-  console.log(`Lesson ${mission.id} (${lang}), model ${env["MODEL_ID"] ?? "muse-spark-1.2 (default)"}, ${runs} runs per setup\n`);
+  console.log(`Lesson ${mission.id} (${lang}), model ${resolveModel(env)}, ${runs} runs per setup\n`);
   const results: unknown[] = [];
 
   for (const [key, picks] of Object.entries(keySetups(mission))) {

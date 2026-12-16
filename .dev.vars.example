@@ -2,9 +2,11 @@
 # .dev.vars is gitignored. Never commit a real key.
 MODEL_API_KEY=paste-your-meta-model-api-key-here
 
-# Optional. Pipodojo uses muse-spark-1.2-contributor by default, locally and deployed
-# (cheaper; Meta may use the prompts to improve its models). Set muse-spark-1.2 to override.
-# MODEL_ID=muse-spark-1.2-contributor
+# Optional. Pipodojo uses muse-spark-1.2 in Standard mode by default, locally and deployed.
+# Standard mode content is not used for training. Standard pricing is higher:
+# $1.25 / 1M input, $0.15 / 1M cached input, $4.25 / 1M output.
+# A MODEL_ID that names a contributor model resolves to muse-spark-1.2 instead.
+# MODEL_ID=muse-spark-1.2
 
 # Optional. Lets you open the waitlist dashboard at http://localhost:5173/admin without the
 # Cloudflare Access login. Only works on localhost; never set it on Cloudflare.

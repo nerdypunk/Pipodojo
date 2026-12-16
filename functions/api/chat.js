@@ -9,16 +9,23 @@ import { issueReceipt } from "./leaderboard.js";
 export const UPSTREAM_URL = "https://api.meta.ai/v1/chat/completions";
 /** Response header carrying the one-time leaderboard receipt for a real answer. */
 export const RECEIPT_HEADER = "x-pipodojo-receipt";
-// The client never picks the model. The server may choose one of ALLOWED_MODELS via
-// the MODEL_ID env var; anything else falls back to MODEL.
-// Decision (Oct 31): Pipodojo uses the -contributor tier everywhere, deployed too. It is much
-// cheaper; in return Meta may use the prompts to improve its models. Our prompts are only
-// fictional lesson text built from preset buttons (players never type), so nothing personal.
-export const MODEL = "muse-spark-1.2-contributor";
-export const ALLOWED_MODELS = ["muse-spark-1.2", "muse-spark-1.2-contributor"];
+// The client never picks the model. MODEL_ID may select one of ALLOWED_MODELS.
+// Anything else, including a removed contributor model id, resolves to MODEL.
+// Standard mode: content is not used for training. Standard pricing is higher
+// ($1.25 / 1M input, $0.15 / 1M cached input, $4.25 / 1M output).
+export const MODEL = "muse-spark-1.2";
+export const ALLOWED_MODELS = ["muse-spark-1.2"];
+const CONTRIBUTOR_SUFFIX = "-contributor";
 
 export function resolveModel(env) {
-  return ALLOWED_MODELS.includes(env?.MODEL_ID) ? env.MODEL_ID : MODEL;
+  const requested = typeof env?.MODEL_ID === "string" ? env.MODEL_ID : "";
+  // Contributor ids (for example muse-spark-1.2-contributor) were removed from
+  // Model API. Map one onto its Standard id and send that only when it is allowed.
+  // Never send the removed id.
+  const candidate = requested.endsWith(CONTRIBUTOR_SUFFIX)
+    ? requested.slice(0, -CONTRIBUTOR_SUFFIX.length)
+    : requested;
+  return ALLOWED_MODELS.includes(candidate) ? candidate : MODEL;
 }
 // The model reasons before answering and reasoning tokens count against this cap.
 // Too low a cap returns an empty answer (finish_reason "length"). 1200 leaves headroom.

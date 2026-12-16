@@ -189,20 +189,20 @@ describe("parseReply tool calls", () => {
 describe("recordingClient", () => {
   it("reports each call with its reply and time, and passes errors through", async () => {
     const records: CallRecord[] = [];
-    const { client } = scriptedClient([{ content: "hi", model: "muse-spark-1.2-contributor" }, new Error("boom")]);
+    const { client } = scriptedClient([{ content: "hi", model: "muse-spark-1.2" }, new Error("boom")]);
     const recording = recordingClient(client, fakeClock(), (r) => records.push(r));
     await recording.complete({ messages: [{ role: "user", content: "one" }] });
     await expect(recording.complete({ messages: [{ role: "user", content: "two" }] })).rejects.toThrow("boom");
     expect(records.map((r) => [r.reply?.model, r.error, r.ms])).toEqual([
-      ["muse-spark-1.2-contributor", undefined, 100],
+      ["muse-spark-1.2", undefined, 100],
       [undefined, "boom", 100],
     ]);
   });
 
   it("parseReply keeps the model name", () => {
-    expect(parseReply({ model: "muse-spark-1.2-contributor", choices: [{ message: { content: "ok" } }] })).toEqual({
+    expect(parseReply({ model: "muse-spark-1.2", choices: [{ message: { content: "ok" } }] })).toEqual({
       content: "ok",
-      model: "muse-spark-1.2-contributor",
+      model: "muse-spark-1.2",
     });
   });
 });
